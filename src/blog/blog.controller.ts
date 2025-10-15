@@ -1,14 +1,17 @@
-import { Body, Controller, Get, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Res } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 
 interface Blog {
+  id: number;
   title: string;
   description: string;
 }
+
 @Controller('blog')
 export class BlogListController {
   constructor(private readonly supabaseService: SupabaseService) {}
 
+  // untuk liat all list blog
   @Get('/list')
   async index(@Res({ passthrough: true }) response) {
     
@@ -27,6 +30,7 @@ export class BlogListController {
     }
   }
 
+  // untuk membuat blog baru
   @Post('/create')
   async create(@Body() body: Blog): Promise<{
     success: boolean;
@@ -57,6 +61,44 @@ export class BlogListController {
         success: false,
         message: 'Failed to create blog',
         error: error.message
+      }
+    }
+  }
+
+  // untuk delete blog
+  @Delete('/delete/:id')
+  async delete(@Param('id') id: number): Promise<any> {
+    try {
+      const { data, error } = await this.supabaseService.client
+      .from('blog')
+      .delete()
+      .eq('id', id)
+      .select();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      // cek apakah ada data yang dihapus atau tidak
+      if (!data || data.length === 0) {
+        return {
+          success: false,
+          message: `No blog found with id: ${id}`,
+        }
+      }
+
+      // kalau berhasil dihapus, kembalikan data yang dihapus
+      return {
+        success: true,
+        message: `Blog with id: ${id} deleted successfully`,
+        data: data as Blog[]
+      }
+
+    } catch (error) {
+      return {
+        success: false,
+        message: 'Failed to delete blog',
+        error: error.message,
       }
     }
   }
